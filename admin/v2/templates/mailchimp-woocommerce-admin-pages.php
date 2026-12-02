@@ -206,7 +206,7 @@ if (mailchimp_waiting_for_account_confirmation() && $active_breadcrumb !== MC_WC
 		<!-- Button footer -->
 		<div class="mc-wc-setting-footer-buttons">
 			<?php if ( MC_WC_REVIEW_SYNC_SETTINGS === $active_breadcrumb && $has_valid_api_key): ?>
-				<input type="submit" name="mailchimp_submit" class="mc-wc-btn mc-wc-btn-primary" data-position="bottom" value="<?php esc_html_e('Sync now', 'mailchimp-for-woocommerce'); ?>" />
+				<input type="submit" name="mailchimp_submit" class="mc-wc-btn mc-wc-btn-primary mc-wc-sync-now-btn" data-position="bottom" value="<?php esc_html_e('Sync now', 'mailchimp-for-woocommerce'); ?>" />
 			<?php endif;?>
 		</div>
 		<?php endif; ?>

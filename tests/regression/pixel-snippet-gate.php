@@ -14,7 +14,7 @@ function apply_filters($name, $value) {
 }
 function mailchimp_get_connected_site_script_fragment() { return $GLOBALS['fragment']; }
 function plugin_dir_url($path) { return 'https://local.test/plugins/mailchimp/'; }
-function mailchimp_environment_variables() { return (object) array('version' => '6.4-test'); }
+function mailchimp_environment_variables() { return (object) array('version' => '6.5'); }
 function rest_url($path) { return 'https://local.test/wp-json/' . $path; }
 function esc_url_raw($url) { return $url; }
 function esc_js($value) { return $value; }
@@ -76,7 +76,7 @@ foreach ($cases as $name => $case) {
         check(strpos($inline, "window.mcPixel.cartId = 'fixture-cart'") !== false, "$name: cart identity preserved");
         check(strpos($inline, '{"202":"100"}') !== false, "$name: variation identity preserved");
         check(strpos($inline, 'CART_VIEWED') !== false, "$name: events preserved");
-        check($GLOBALS['scripts']['mailchimp-woocommerce-pixel-tracking']['version'] === '6.4-test', "$name: cache version preserved");
+        check($GLOBALS['scripts']['mailchimp-woocommerce-pixel-tracking']['version'] === '6.5', "$name: cache version preserved");
         $asset = require dirname(__DIR__, 2) . '/blocks/build/pixel-tracking.asset.php';
         check($GLOBALS['scripts']['mailchimp-woocommerce-pixel-tracking-blocks']['deps'] === $asset['dependencies'], "$name: block dependencies preserved");
     } else {

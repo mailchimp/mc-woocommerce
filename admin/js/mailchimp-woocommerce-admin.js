@@ -51,6 +51,38 @@
 			$('#mailchimp_submit').attr('disabled', true);
 		});
 
+		// confirm before starting the initial sync ("Sync now" buttons)
+		let mailchimp_woocommerce_sync_confirmed = false;
+		$('#mailchimp_woocommerce_options .mc-wc-sync-now-btn').on('click', function(e) {
+			if (mailchimp_woocommerce_sync_confirmed) {
+				return; // confirmed, let the form submit
+			}
+			e.preventDefault();
+			let button = this;
+
+			Swal.fire({
+				title: phpVars.l10n.sync_now_confirm_title,
+				text: phpVars.l10n.sync_now_confirm_text,
+				type: 'warning',
+				showCancelButton: true,
+				confirmButtonText: phpVars.l10n.sync_now_confirm_button,
+				cancelButtonText: phpVars.l10n.cancel,
+				customClass: {
+					confirmButton: 'mc-wc-btn mc-wc-btn-primary',
+					cancelButton: 'mc-wc-btn mc-wc-btn-primary-outline'
+				},
+				buttonsStyling: false,
+				reverseButtons: true,
+				focusCancel: true,
+			}).then(function(result) {
+				if (result.value) {
+					mailchimp_woocommerce_sync_confirmed = true;
+					// re-click so the submit button's name/value is sent and submit handlers run
+					button.click();
+				}
+			});
+		});
+
 		// load new log file on log select change
 		$('#log_file').change(function (e) {
 			e.preventDefault();
@@ -160,6 +192,31 @@
 
 		$('.mc-woocommerce-resync-button').click(function(e) {
 			e.preventDefault();
+			// the button also has .tab-content-submit, whose handler re-clicks it; don't let it run
+			e.stopImmediatePropagation();
+
+			Swal.fire({
+				title: phpVars.l10n.sync_now_confirm_title,
+				text: phpVars.l10n.sync_now_confirm_text,
+				type: 'warning',
+				showCancelButton: true,
+				confirmButtonText: phpVars.l10n.sync_now_confirm_button,
+				cancelButtonText: phpVars.l10n.cancel,
+				customClass: {
+					confirmButton: 'mc-wc-btn mc-wc-btn-primary',
+					cancelButton: 'mc-wc-btn mc-wc-btn-primary-outline'
+				},
+				buttonsStyling: false,
+				reverseButtons: true,
+				focusCancel: true,
+			}).then(function(result) {
+				if (result.value) {
+					mailchimp_woocommerce_resync();
+				}
+			});
+		});
+
+		function mailchimp_woocommerce_resync() {
 			Swal.fire({
 				title: phpVars.l10n.resync_in_progress,
 				onBeforeOpen: () => {
@@ -181,7 +238,7 @@
 				Swal.hideLoading();
 				Swal.showValidationMessage(phpVars.l10n.resync_failed);
 			});
-		});
+		}
 
 		let executing_chimpstatic = false;
 

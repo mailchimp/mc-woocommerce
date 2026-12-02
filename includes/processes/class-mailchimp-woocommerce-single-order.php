@@ -83,6 +83,13 @@ class MailChimp_WooCommerce_Single_Order extends Mailchimp_Woocommerce_Job
     public function handle()
     {
         $this->process();
+
+        // the job finished processing - the queue guard set in mailchimp_handle_or_queue() is no longer needed,
+        // remove it right away instead of leaving the row in wp_options until it expires.
+        if (!empty($this->id)) {
+            delete_transient("mailchimp_order_being_processed_{$this->id}");
+        }
+
         return false;
     }
 

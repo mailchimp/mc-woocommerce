@@ -1,5 +1,6 @@
 <?php
 /** Run with: php tests/regression/cart-ownership.php */
+if (PHP_SAPI !== 'cli') { exit; } // CLI only - never executable over the web
 // Saved carts are keyed on md5(email). The email alone must never let a request read, overwrite,
 // or delete someone else's cart - only the cart's token (or being logged in as that email) can.
 error_reporting(E_ALL & ~E_DEPRECATED);
@@ -8,9 +9,9 @@ class MailChimp_WooCommerce_Cart_Update {
     public $prepend_to_queue = false;
     public $token;
     public function __construct(...$args) { $this->args = $args; }
-    public function setStatus($status) { return $this; }
     public function setCartToken($token) { $this->token = $token; return $this; }
 }
+require dirname(__DIR__, 2) . '/includes/api/class-mailchimp-api.php';
 require dirname(__DIR__, 2) . '/includes/class-mailchimp-woocommerce-service.php';
 
 function mailchimp_hash_trim_lower($str) { return md5(trim(strtolower($str))); }
@@ -61,10 +62,15 @@ class FakeCartsTable {
         return 1;
     }
 }
+class OwnershipApi extends MailChimp_WooCommerce_MailChimpApi {
+    private $service;
+    public function __construct($service) { $this->service = $service; }
+    public function deleteCartByID($store, $id) { return $this->service->deleteCartByID($store, $id); }
+}
 class OwnershipService extends MailChimp_Service {
     public $remote_deletes = array();
     public function __construct() { $this->validated_cart_db = true; $this->is_admin = false; }
-    public function api() { return $this; }
+    public function api() { return new OwnershipApi($this); }
     public function getUniqueStoreID() { return "store"; }
     public function setLandingSiteCookie() { return $this; }
     public function deleteCartByID($store, $id) { $this->remote_deletes[] = $id; return true; }

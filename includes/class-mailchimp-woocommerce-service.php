@@ -1095,7 +1095,11 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
 
     function inject_mailchimp_attribution(WC_Order $order, array $params )
     {
-        if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        if ( ! apply_filters( 'mailchimp_woocommerce_inject_order_attribution', true, $order, $params ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
             return;
         }
 
@@ -1115,13 +1119,31 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
         $prefix = '_wc_order_attribution_';
 
         if ( ! empty( $mc_cid ) ) {
-            $order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
-            $order->update_meta_data( $prefix . 'source_type', 'utm' );
-            $order->update_meta_data( $prefix . 'utm_source',  'mailchimp' );
-            $order->update_meta_data( $prefix . 'utm_medium',  'email' );
-        }
+            $order->update_meta_data( '_mailchimp_campaign_id', $mc_cid );
 
-        $order->save_meta_data();
+			$wrote_fallback = false;
+
+			if ( empty( $order->get_meta( $prefix . 'utm_campaign' ) ) ) {
+				$order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
+				$wrote_fallback = true;
+			}
+            if ( empty( $order->get_meta( $prefix . 'utm_source' ) ) ) {
+				$order->update_meta_data( $prefix . 'utm_source', 'mailchimp' );
+				$wrote_fallback = true;
+			}
+        
+
+        if ( empty( $order->get_meta( $prefix . 'utm_medium' ) ) ) {
+				$order->update_meta_data( $prefix . 'utm_medium', 'email' );
+				$wrote_fallback = true;
+			}
+
+			if ( $wrote_fallback && empty( $order->get_meta( $prefix . 'source_type' ) ) ) {
+				$order->update_meta_data( $prefix . 'source_type', 'utm' );
+			}
+		}
+
+		$order->save_meta_data();
     }
 
     /**

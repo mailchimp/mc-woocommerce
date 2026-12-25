@@ -16,6 +16,7 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
     protected $force_cart_post = false;
     protected $cart_was_submitted = false;
     protected $cart_was_deleted = false;
+	protected static $landing_site_cookie_expired = false;
     protected $cart = array();
     protected $cart_token = null;
     protected $validated_cart_db = false;
@@ -1189,7 +1190,11 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
     public function setLandingSiteCookie()
     {
         // if we're not allowed to use this cookie, just return
-        if (!mailchimp_allowed_to_use_cookie('mailchimp_landing_site')) {
+        if (static::$landing_site_cookie_expired) {
+			return $this;
+		}
+
+		if (!mailchimp_allowed_to_use_cookie('mailchimp_landing_site')) {
             return $this;
         }
 
@@ -1235,11 +1240,17 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
      */
     public function expireLandingSiteCookie()
     {
-        if (!mailchimp_allowed_to_use_cookie('mailchimp_landing_site')) {
+        if (static::$landing_site_cookie_expired) {
+			return $this;
+		}
+
+		if (!mailchimp_allowed_to_use_cookie('mailchimp_landing_site')) {
             return $this;
         }
         if ( !$this->is_rest() ) {
             mailchimp_set_cookie('mailchimp_landing_site', false, $this->getCookieDuration(), '/' );
+			static::$landing_site_cookie_expired = true;
+			unset($_COOKIE['mailchimp_landing_site']);
             $this->setWooSession('mailchimp_landing_site', false);
         }
 

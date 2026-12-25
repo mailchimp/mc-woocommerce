@@ -1190,10 +1190,6 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
     public function setLandingSiteCookie()
     {
         // if we're not allowed to use this cookie, just return
-        if (static::$landing_site_cookie_expired) {
-			return $this;
-		}
-
 		if (!mailchimp_allowed_to_use_cookie('mailchimp_landing_site')) {
             return $this;
         }

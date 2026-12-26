@@ -1121,19 +1121,21 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
         if ( ! empty( $mc_cid ) ) {
             $order->update_meta_data( '_mailchimp_campaign_id', $mc_cid );
 
+			// Any existing UTM value means the order is already attributed, so do not mix a stale mc_cid into it.
+			$has_existing_utm = ! empty( $order->get_meta( $prefix . 'utm_campaign' ) ) || ! empty( $order->get_meta( $prefix . 'utm_source' ) ) || ! empty( $order->get_meta( $prefix . 'utm_medium' ) );
 			$wrote_fallback = false;
 
-			if ( empty( $order->get_meta( $prefix . 'utm_campaign' ) ) ) {
+			if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_campaign' ) ) ) {
 				$order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
 				$wrote_fallback = true;
 			}
-            if ( empty( $order->get_meta( $prefix . 'utm_source' ) ) ) {
+            if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_source' ) ) ) {
 				$order->update_meta_data( $prefix . 'utm_source', 'mailchimp' );
 				$wrote_fallback = true;
 			}
         
 
-        if ( empty( $order->get_meta( $prefix . 'utm_medium' ) ) ) {
+        if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_medium' ) ) ) {
 				$order->update_meta_data( $prefix . 'utm_medium', 'email' );
 				$wrote_fallback = true;
 			}

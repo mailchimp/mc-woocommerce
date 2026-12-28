@@ -1121,26 +1121,26 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
         if ( ! empty( $mc_cid ) ) {
             $order->update_meta_data( '_mailchimp_campaign_id', $mc_cid );
 
-			// Any existing UTM value means the order is already attributed, so do not mix a stale mc_cid into it.
-			$has_existing_utm = ! empty( $order->get_meta( $prefix . 'utm_campaign' ) ) || ! empty( $order->get_meta( $prefix . 'utm_source' ) ) || ! empty( $order->get_meta( $prefix . 'utm_medium' ) );
+			// WooCommerce marks direct visits source_type=typein with placeholder UTM values such as (direct)/(none). Only typein, or an empty source_type with no real UTM values, may use the Mailchimp fallback (writing all four fields); any other source_type or a real UTM value is preserved untouched.
+			$has_existing_utm = ! in_array( strtolower( trim( (string) $order->get_meta( $prefix . 'source_type' ) ) ), array( '', 'typein' ), true ) || ! empty( array_diff( array_map( function ( $value ) { return strtolower( trim( (string) $value ) ); }, array( $order->get_meta( $prefix . 'utm_campaign' ), $order->get_meta( $prefix . 'utm_source' ), $order->get_meta( $prefix . 'utm_medium' ) ) ), array( '', '(direct)', '(none)', '(not set)' ) ) );
 			$wrote_fallback = false;
 
-			if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_campaign' ) ) ) {
+			if ( ! $has_existing_utm ) {
 				$order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
 				$wrote_fallback = true;
 			}
-            if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_source' ) ) ) {
+            if ( ! $has_existing_utm ) {
 				$order->update_meta_data( $prefix . 'utm_source', 'mailchimp' );
 				$wrote_fallback = true;
 			}
         
 
-        if ( ! $has_existing_utm && empty( $order->get_meta( $prefix . 'utm_medium' ) ) ) {
+        if ( ! $has_existing_utm ) {
 				$order->update_meta_data( $prefix . 'utm_medium', 'email' );
 				$wrote_fallback = true;
 			}
 
-			if ( $wrote_fallback && empty( $order->get_meta( $prefix . 'source_type' ) ) ) {
+			if ( $wrote_fallback && ! $has_existing_utm ) {
 				$order->update_meta_data( $prefix . 'source_type', 'utm' );
 			}
 		}

@@ -19,7 +19,7 @@ class WC_Order {
     public function save_meta_data() {}
 }
 require dirname( __DIR__, 2 ) . '/includes/class-mailchimp-woocommerce-service.php';
-$svc = ( new ReflectionClass( 'MailChimp_WooCommerce_Service' ) )->newInstanceWithoutConstructor();
+$svc = ( new ReflectionClass( 'MailChimp_Service' ) )->newInstanceWithoutConstructor();
 $p = '_wc_order_attribution_';
 $fallback = array( $p.'utm_campaign'=>'mc-campaign', $p.'utm_source'=>'mailchimp', $p.'utm_medium'=>'email', $p.'source_type'=>'utm' );
 $cases = array(
@@ -33,7 +33,7 @@ $cases = array(
 $fail = 0;
 foreach ( $cases as $name => $case ) {
     $order = new WC_Order( $case[0] );
-    $svc->inject_mailchimp_attribution( $order, array( 'session_entry' => array( 'mc_cid' => 'mc-campaign' ) ) );
+    $svc->inject_mailchimp_attribution( $order, array( 'mc_cid' => 'mc-campaign' ) );
     foreach ( $case[1] as $k => $expected ) {
         $actual = $order->get_meta( $k );
         if ( $actual !== $expected ) { $fail++; fwrite( STDERR, "FAIL $name: $k expected '$expected' got '$actual'\n" ); }

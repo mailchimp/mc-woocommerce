@@ -33,7 +33,7 @@ $cases = array(
 $fail = 0;
 foreach ( $cases as $name => $case ) {
     $order = new WC_Order( $case[0] );
-    $svc->inject_mailchimp_attribution( $order, array( 'mc_cid' => 'mc-campaign' ) );
+    $svc->inject_mailchimp_attribution( $order, array( 'session_entry' => 'https://shop.test/?mc_cid=mc-campaign' ) );
     foreach ( $case[1] as $k => $expected ) {
         $actual = $order->get_meta( $k );
         if ( $actual !== $expected ) { $fail++; fwrite( STDERR, "FAIL $name: $k expected '$expected' got '$actual'\n" ); }

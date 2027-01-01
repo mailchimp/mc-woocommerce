@@ -1,0 +1,20 @@
+name: UTM attribution fallback
+on:
+  pull_request:
+    paths:
+      - 'includes/class-mailchimp-woocommerce-service.php'
+      - 'tests/regression/utm-attribution-fallback.php'
+      - '.github/workflows/utm-attribution-fallback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - run: php -l includes/class-mailchimp-woocommerce-service.php
+      - run: php tests/regression/utm-attribution-fallback.php

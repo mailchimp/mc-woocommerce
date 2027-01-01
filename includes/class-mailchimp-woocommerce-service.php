@@ -1095,7 +1095,11 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
 
     function inject_mailchimp_attribution(WC_Order $order, array $params )
     {
-        if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        if ( ! apply_filters( 'mailchimp_woocommerce_inject_order_attribution', true, $order, $params ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
             return;
         }
 
@@ -1115,13 +1119,33 @@ class MailChimp_Service extends MailChimp_WooCommerce_Options
         $prefix = '_wc_order_attribution_';
 
         if ( ! empty( $mc_cid ) ) {
-            $order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
-            $order->update_meta_data( $prefix . 'source_type', 'utm' );
-            $order->update_meta_data( $prefix . 'utm_source',  'mailchimp' );
-            $order->update_meta_data( $prefix . 'utm_medium',  'email' );
-        }
+            $order->update_meta_data( '_mailchimp_campaign_id', $mc_cid );
 
-        $order->save_meta_data();
+			// WooCommerce marks direct visits source_type=typein with placeholder UTM values such as (direct)/(none). Only typein, or an empty source_type with no real UTM values, may use the Mailchimp fallback (writing all four fields); any other source_type or a real UTM value is preserved untouched.
+			$has_existing_utm = ! in_array( strtolower( trim( (string) $order->get_meta( $prefix . 'source_type' ) ) ), array( '', 'typein' ), true ) || ! empty( array_diff( array_map( function ( $value ) { return strtolower( trim( (string) $value ) ); }, array( $order->get_meta( $prefix . 'utm_campaign' ), $order->get_meta( $prefix . 'utm_source' ), $order->get_meta( $prefix . 'utm_medium' ) ) ), array( '', '(direct)', '(none)', '(not set)' ) ) );
+			$wrote_fallback = false;
+
+			if ( ! $has_existing_utm ) {
+				$order->update_meta_data( $prefix . 'utm_campaign', $mc_cid );
+				$wrote_fallback = true;
+			}
+            if ( ! $has_existing_utm ) {
+				$order->update_meta_data( $prefix . 'utm_source', 'mailchimp' );
+				$wrote_fallback = true;
+			}
+        
+
+        if ( ! $has_existing_utm ) {
+				$order->update_meta_data( $prefix . 'utm_medium', 'email' );
+				$wrote_fallback = true;
+			}
+
+			if ( $wrote_fallback && ! $has_existing_utm ) {
+				$order->update_meta_data( $prefix . 'source_type', 'utm' );
+			}
+		}
+
+		$order->save_meta_data();
     }
 
     /**
